@@ -1,4 +1,4 @@
-# OpenCode Pixel Guild Visualizer [![v0.2.1](https://img.shields.io/badge/v0.2.1-0969da)](https://github.com/nirtus/opencode-pixel-guild/releases/tag/v0.2.1)
+# OpenCode Pixel Guild Visualizer [![v0.3.0](https://img.shields.io/badge/v0.3.0-0969da)](https://github.com/nirtus/opencode-pixel-guild/releases/tag/v0.3.0)
 
 **OpenCode Pixel Guild Visualizer** (`opencode-pixel-guild-visualizer`) is a real-time 2D RPG and workshop companion for **OpenCode V2**. It turns live OpenCode hosts, projects, worktrees, root sessions, subagents, tool calls, skills, and debugging turns into an interactive **Guild Floorplan** where heroes craft features inside a shared **Workshop Room** and battle **Bug Monsters** in the **Dungeon Wilds**.
 
