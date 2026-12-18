@@ -63,7 +63,7 @@ export async function executeDaemonModelSwitch(
   }
   const res = await postJson(
     `/api/session/${encodeURIComponent(sessionId)}/model${query}`,
-    modelRef as unknown as Record<string, unknown>,
+    { model: modelRef },
   );
   return {
     ok: res.ok,

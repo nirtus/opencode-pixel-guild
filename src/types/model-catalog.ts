@@ -35,6 +35,7 @@ export interface RawModelCatalogInput {
   name?: string;
   type?: string;
   disabled?: boolean;
+  enabled?: boolean;
   limit?: { context?: number; output?: number };
   limitContext?: number;
   limitOutput?: number;
@@ -130,12 +131,32 @@ export function toDaemonModelRef(
   const parsed = parseModelRef(modelId);
   if (!parsed || !parsed.providerId || !parsed.id) return null;
   const effectiveVariant =
-    typeof variant === "string" && variant.trim() ? variant.trim() : parsed.variant;
+    variant === null
+      ? undefined
+      : typeof variant === "string" && variant.trim()
+        ? variant.trim()
+        : parsed.variant;
   return {
     providerID: parsed.providerId,
     id: parsed.id,
     ...(effectiveVariant ? { variant: effectiveVariant } : {}),
   };
+}
+
+export function normalizeModelVariant(
+  variant: string | null | undefined,
+  availableVariants?: readonly string[],
+): string | null {
+  if (typeof variant !== "string") return null;
+  const trimmed = variant.trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.toLowerCase() === "default" &&
+    !(availableVariants ?? []).some((v) => v.toLowerCase() === "default")
+  ) {
+    return null;
+  }
+  return trimmed;
 }
 
 export function resolveEffectiveModelVariant(
@@ -144,9 +165,9 @@ export function resolveEffectiveModelVariant(
 ): string | null {
   if (explicitVariant === null) return null;
   if (typeof explicitVariant === "string" && explicitVariant.trim()) {
-    return explicitVariant.trim();
+    return normalizeModelVariant(explicitVariant);
   }
-  return parseModelRef(modelId)?.variant ?? null;
+  return normalizeModelVariant(parseModelRef(modelId)?.variant ?? null);
 }
 
 export function formatModelDisplaySpec(
@@ -184,10 +205,10 @@ export function extractModelVariants(rawVariants: RawModelCatalogInput["variants
 }
 
 export function isSelectableChatModel(
-  model: Pick<ModelCatalogEntry, "id" | "type" | "disabled"> | null | undefined,
+  model: (Pick<ModelCatalogEntry, "id" | "type" | "disabled"> & { enabled?: boolean }) | null | undefined,
 ): boolean {
   if (!model || typeof model.id !== "string" || !model.id.trim()) return false;
-  if (model.disabled) return false;
+  if (model.disabled || model.enabled === false) return false;
   if (model.type && model.type.trim().toLowerCase() !== "chat") return false;
   return true;
 }
@@ -261,7 +282,7 @@ export function normalizeCatalogModels(
       ...(providerName ? { providerName } : {}),
       name: (raw.name ?? "").trim() || parsed.id,
       ...(raw.type ? { type: raw.type } : {}),
-      ...(raw.disabled ? { disabled: true } : {}),
+      ...(raw.disabled || raw.enabled === false ? { disabled: true } : {}),
       ...(variants.length > 0 ? { variants } : {}),
       limitContext: contextLimit,
       ...(outputLimit ? { limitOutput: outputLimit } : {}),

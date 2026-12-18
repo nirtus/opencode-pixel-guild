@@ -124,8 +124,16 @@ export function dispatchHydratedSessionIfChanged(
   }
 
   if (hasDataChange || needsGateResolve) {
+    const hasAuthoritativeModel = Boolean(charNow.modelId && charNow.modelId !== "default" && charNow.modelId !== "unknown-model");
+    const safeHydrated: SessionMessageHydration = {
+      ...hydrated,
+      ...(charNow.agentClass && !hydrated.hasExplicitAgentSwitch ? { latestAgentClass: undefined } : {}),
+      ...(hasAuthoritativeModel && !hydrated.hasExplicitModelSwitch
+        ? { latestModelId: undefined, latestModelVariant: undefined }
+        : {}),
+    };
     const events = buildHydratedSessionEvents(
-      hydrated,
+      safeHydrated,
       sessionId,
       locationDirectory,
       existingQGateId,

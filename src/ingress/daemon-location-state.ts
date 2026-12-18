@@ -360,12 +360,13 @@ export async function fetchDaemonLocationState(
     const sessionSkills = Array.isArray(s.skills) ? [...s.skills] : msgHydration?.skills;
 
     const parsedRawModel = parseModelRef(s.model, s as Record<string, unknown>);
-    const modelId = msgHydration?.latestModelId ?? parsedRawModel?.modelId ?? "unknown-model";
-    const modelVariant = msgHydration?.latestModelId ? (msgHydration.latestModelVariant ?? null) : (parsedRawModel?.variant ?? null);
+    const hasSessionModel = Boolean(parsedRawModel && parsedRawModel.modelId !== "default" && parsedRawModel.modelId !== "unknown-model");
+    const modelId = hasSessionModel ? parsedRawModel!.modelId : (msgHydration?.latestModelId ?? parsedRawModel?.modelId ?? "unknown-model");
+    const rawVariant = hasSessionModel ? (parsedRawModel!.variant ?? null) : (msgHydration?.latestModelId ? (msgHydration.latestModelVariant ?? null) : (parsedRawModel?.variant ?? null));
+    const modelVariant = rawVariant && rawVariant.toLowerCase() === "default" ? null : rawVariant;
     const shortModelId = modelId.split("/").pop() ?? modelId;
     const catalogLimit = modelLimitByKey.get(modelId.toLowerCase()) ?? modelLimitByKey.get(shortModelId.toLowerCase());
     const mappedTokens = mapDaemonSessionTokens(s, shortModelId, catalogLimit, msgHydration?.latestContextTokens);
-
     const isChild = Boolean(s.parentId ?? s.parentID);
     const isOpenInTui = !isArchived && effectiveOpenTuiSessionIds.has(sessionId);
     const isOpenInOpenCode = isChild
@@ -374,7 +375,7 @@ export async function fetchDaemonLocationState(
 
     sessions.push({
       sessionId, parentId: s.parentId ?? s.parentID ?? null, title: s.title,
-      agentClass: msgHydration?.latestAgentClass ?? s.agentClass ?? s.agent, modelId, modelVariant,
+      agentClass: (s.agentClass ?? s.agent)?.trim() || msgHydration?.latestAgentClass, modelId, modelVariant,
       tokens: mappedTokens, skills: sessionSkills, ...(msgHydration !== undefined ? { activeTool: msgHydration.activeTool ?? null } : {}),
       recentTools: msgHydration?.recentTools, compactedAtMs, archived: isArchived,
       updatedAtMs, idleAtMs, viewedAtMs, turnOutcome: s.outcome ?? null, hasUnviewedResult,
