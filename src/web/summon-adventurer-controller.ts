@@ -104,18 +104,21 @@ export function syncSummonModalDom(): void {
   const modal = document.getElementById(SUMMON_MODAL_ID);
   if (!modal) return;
   if (clientState.isSummonModalOpen) {
-    registerModal({
-      id: SUMMON_MODAL_ID,
-      element: modal,
-      size: "compact",
-      onRequestClose: () => closeSummonAdventurerModal(),
-    });
-    openModal(SUMMON_MODAL_ID, { size: "compact" });
+    if (!modal.classList?.contains?.("is-open")) {
+      registerModal({
+        id: SUMMON_MODAL_ID,
+        element: modal,
+        size: "compact",
+        onRequestClose: () => closeSummonAdventurerModal(),
+      });
+      openModal(SUMMON_MODAL_ID, { size: "compact" });
+    }
   } else {
     closeModal(SUMMON_MODAL_ID);
     return;
   }
 
+  const activeEl = typeof document !== "undefined" ? document.activeElement : null;
   const allRooms = Object.values(clientState.currentSnapshot.rooms || {});
   const targetDir =
     userSelectedSummonDirectory ||
@@ -125,7 +128,7 @@ export function syncSummonModalDom(): void {
   const selectedDirValue = matchedRoom ? matchedRoom.locationDirectory : targetDir;
 
   const dirSelect = modal.querySelector("#summon-directory-select") as HTMLSelectElement | null;
-  if (dirSelect) {
+  if (dirSelect && activeEl !== dirSelect) {
     const dirOptionsSig = allRooms.length > 0
       ? allRooms.map((r) => `${r.locationDirectory}:${r.projectName}`).join("|")
       : `fallback:${selectedDirValue}`;
@@ -154,7 +157,7 @@ export function syncSummonModalDom(): void {
   const modesSig = modes.map((m) => `${m.id}:${m.name || ""}:${m.description || ""}`).join("|");
 
   const agentSelect = modal.querySelector("#summon-agent-class") as HTMLSelectElement | null;
-  if (agentSelect) {
+  if (agentSelect && activeEl !== agentSelect) {
     if (agentSelect.getAttribute?.("data-options-sig") !== modesSig || !agentSelect.innerHTML) {
       agentSelect.setAttribute?.("data-options-sig", modesSig);
       agentSelect.innerHTML = modes.map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === selectedAgentClass ? "selected" : ""}>${escapeHtml(formatAgentModeOptionLabel(m))}</option>`).join("");
@@ -163,7 +166,7 @@ export function syncSummonModalDom(): void {
   }
 
   const actionAgentSelect = modal.querySelector("#summon-action-agent-select") as HTMLSelectElement | null;
-  if (actionAgentSelect) {
+  if (actionAgentSelect && activeEl !== actionAgentSelect) {
     if (actionAgentSelect.getAttribute?.("data-options-sig") !== modesSig || !actionAgentSelect.innerHTML) {
       actionAgentSelect.setAttribute?.("data-options-sig", modesSig);
       actionAgentSelect.innerHTML = modes.map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === selectedAgentClass ? "selected" : ""}>${escapeHtml(formatCompactModeLabel(m.id))}</option>`).join("");
@@ -211,6 +214,13 @@ export function openSummonAdventurerModal(preferredDirectory?: string): void {
   preferredSummonDirectory = preferredDirectory?.trim() || null;
   userSelectedSummonDirectory = null;
   clientState.isSummonModalOpen = true;
+  if (typeof document !== "undefined") {
+    const confirmBtn = document.getElementById("btn-confirm-summon-adventurer") as HTMLButtonElement | null;
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "✨ Summon Adventurer";
+    }
+  }
   syncSummonModalDom();
   const isFinePointer =
     typeof window === "undefined" ||

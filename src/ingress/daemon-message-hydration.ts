@@ -8,6 +8,7 @@ export { detectConversationalQuestionPrompt };
 
 export interface SessionMessageHydration {
   skills?: string[]; latestAgentClass?: string; latestModelId?: string; latestModelVariant?: string | null;
+  hasExplicitAgentSwitch?: boolean; hasExplicitModelSwitch?: boolean;
   activeTool?: { callId?: string; toolName: string; toolInput?: Record<string, unknown> | string | null; outputPreview?: string; timestampMs?: number } | null;
   recentTools?: ToolExecutionRecord[]; latestContextTokens?: number; compactedAtMs?: number | null;
   lastAssistantText?: string | null; lastUserPromptText?: string | null;
@@ -114,6 +115,8 @@ export async function hydrateSessionMessages(
   let latestAgentClass: string | undefined;
   let latestModelId: string | undefined;
   let latestModelVariant: string | null | undefined;
+  let hasExplicitAgentSwitch = false;
+  let hasExplicitModelSwitch = false;
   let runningTool: SessionMessageHydration["activeTool"] = null;
   let pendingQuestion: SessionMessageHydration["pendingQuestion"] = null;
   let lastAssistantText: string | null = null;
@@ -203,19 +206,16 @@ export async function hydrateSessionMessages(
       }
       continue;
     }
-    if (
-      !latestAgentClass &&
-      typeof msgAgent === "string" &&
-      msgAgent.trim() &&
-      (msgRole === "agent-switched" || msgRole === "assistant" || msgRole === "user")
-    ) {
+    if (!latestAgentClass && typeof msgAgent === "string" && msgAgent.trim() && (msgRole === "agent-switched" || msgRole === "assistant" || msgRole === "user")) {
       latestAgentClass = msgAgent.trim();
+      if (msgRole === "agent-switched") hasExplicitAgentSwitch = true;
     }
     if (!latestModelId && msg.model && (msgRole === "model-switched" || msgRole === "assistant")) {
       const parsedMsgModel = parseModelRef(msg.model);
       if (parsedMsgModel) {
         latestModelId = parsedMsgModel.modelId;
         latestModelVariant = parsedMsgModel.variant ?? null;
+        if (msgRole === "model-switched") hasExplicitModelSwitch = true;
       }
     }
     const partsText = items
@@ -336,7 +336,7 @@ export async function hydrateSessionMessages(
 
   return {
     skills: discoveredSkills.size > 0 ? [...discoveredSkills] : undefined,
-    latestAgentClass, latestModelId, latestModelVariant, activeTool: runningTool,
+    latestAgentClass, latestModelId, latestModelVariant, hasExplicitAgentSwitch, hasExplicitModelSwitch, activeTool: runningTool,
     recentTools: recentTools.length > 0 ? recentTools : undefined,
     latestContextTokens, compactedAtMs, lastAssistantText, lastUserPromptText,
     messages: hydratedMessages.length > 0 ? hydratedMessages : undefined, pendingQuestion,

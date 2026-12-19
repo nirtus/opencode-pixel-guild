@@ -33,7 +33,7 @@
 #summon-skill-browser-slot { width: 100%; min-width: 0; }
 .command-scroll-compose-row { display: flex; flex-direction: column; align-items: stretch; gap: 5px; width: 100%; }
 .command-scroll-send-actions { display: flex; align-items: center; gap: 5px; width: 100%; flex-wrap: wrap; }
-.command-scroll-target-controls { display: flex; align-items: center; gap: 5px; flex: 1 1 0; min-width: 0; }
+.command-scroll-target-controls { display: flex; align-items: center; gap: 5px; flex: 1 1 0; min-width: 0; flex-wrap: wrap; }
 .command-scroll-agent-select,
 .command-scroll-model-select,
 .command-scroll-variant-select {

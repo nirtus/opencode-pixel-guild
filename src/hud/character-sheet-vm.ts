@@ -9,6 +9,7 @@ import {
   detectConversationalQuestionPrompt,
   groupSelectableModelsByProvider,
   isSelectablePrimaryAgentMode,
+  normalizeModelVariant,
   normalizeQuestGateFields,
   parseModelRef,
   resolveGuildRoleArchetype,
@@ -295,7 +296,6 @@ export function buildCharacterSheetViewModel(
   );
   const parsedCharModel = parseModelRef(character.modelId);
   const selectedModelId = parsedCharModel?.modelId ?? character.modelId;
-  const selectedModelVariant = character.modelVariant ?? parsedCharModel?.variant ?? null;
   const selectableModels = resolveRoomSelectableModels(room?.availableModels, snapshot.availableModels, selectedModelId);
   const availableModelGroups = Object.freeze(
     groupSelectableModelsByProvider(selectableModels).map((g) => Object.freeze({
@@ -310,6 +310,7 @@ export function buildCharacterSheetViewModel(
   );
   const matchedCurrentModel = selectableModels.find((m) => m.id.toLowerCase() === selectedModelId.toLowerCase());
   const availableVariants = Object.freeze([...(matchedCurrentModel?.variants ?? [])]);
+  const selectedModelVariant = normalizeModelVariant(character.modelVariant ?? parsedCharModel?.variant ?? null, availableVariants);
 
   const commandScroll: CharacterCommandScrollViewModel = Object.freeze({
     endpoint: "/api/guild/command",
